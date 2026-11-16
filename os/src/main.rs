@@ -1,56 +1,83 @@
 #![no_std]
 #![no_main]
+#[macro_use]
+
 mod console;
+mod lang_items;
+mod sbi;
 
-use core::arch::asm;
-use core::panic::PanicInfo;
+use core::arch::global_asm;
 
-#[panic_handler]
-fn panic(_info: &PanicInfo) -> ! {
-    loop {}
-}
+global_asm!(include_str!("entry.asm"));
 
-const SYSCALL_EXIT: usize = 93;
-
-//通用系统调用
-fn syscall(id: usize, args: [usize; 3]) -> isize {
-    let mut a0 = args[0];
-
-    unsafe {
-        asm!(
-            "ecall",
-            inlateout("a0") a0,
-            in("a1") args[1],
-            in("a2") args[2],
-            in("a7") id,
-            options(nostack)
-        );
+fn clear_bss() {
+    unsafe extern "C" {
+        fn sbss();
+        fn ebss();
     }
 
-    a0 as isize
-}
+    let sbss_ptr = sbss as *const () as usize;
+    let ebss_ptr = ebss as *const () as usize;
 
-//输出系统调用
-const SYSCALL_WRITE: usize = 64;
-
-pub fn sys_write(fd: usize, buffer: &[u8]) -> isize {
-    syscall(
-        SYSCALL_WRITE,
-        [fd, buffer.as_ptr() as usize, buffer.len()]
-    )
-}
-
-//退出程序
-pub fn sys_exit(code: i32) -> ! {
-    syscall(SYSCALL_EXIT, [code as usize, 0, 0]);
-
-    loop {}
+    (sbss_ptr..ebss_ptr).for_each(|a| unsafe {
+        (a as *mut u8).write_volatile(0)
+    });
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn _start() -> ! {
-    println!("Hello, world!");
-    print!("Hello, world! no ln\n");
+pub fn rust_main() -> ! {
+    unsafe extern "C" {
+        fn stext();
+        fn etext();
 
-    sys_exit(9)
+        fn srodata();
+        fn erodata();
+
+        fn sdata();
+        fn edata();
+
+        fn sbss();
+        fn ebss();
+
+        fn boot_stack();
+        fn boot_stack_top();
+    }
+
+    clear_bss();
+
+    println!("Hello, world!");
+
+    println!(
+        ".text [{:#x}, {:#x})",
+        stext as *const () as usize,
+        etext as *const () as usize
+    );
+
+    println!(
+        ".rodata [{:#x}, {:#x})",
+        srodata as *const () as usize,
+        erodata as *const () as usize
+    );
+
+    println!(
+        ".data [{:#x}, {:#x})",
+        sdata as *const () as usize,
+        edata as *const () as usize
+    );
+
+    println!(
+        "boot_stack [{:#x}, {:#x})",
+        boot_stack as *const () as usize,
+        boot_stack_top as *const () as usize
+    );
+
+    println!(
+        ".bss [{:#x}, {:#x})",
+        sbss as *const () as usize,
+        ebss as *const () as usize
+    );
+
+    println!("Hello, world!");
+
+    panic!("Shutdown machine!");
 }
