@@ -1,4 +1,3 @@
-
 #![no_std]
 #![no_main]
 
@@ -13,7 +12,6 @@ fn main() -> i32 {
     is_prime[0] = false;
     is_prime[1] = false;
 
-    //埃拉托斯特尼筛法
     let mut p = 2usize;
 
     while p * p <= LIMIT {
