@@ -15,11 +15,9 @@ use riscv::register::{
 };
 
 use crate::syscall::syscall;
-use crate::batch::run_next_app;
 
 
 //初始化Trap入口
-
 pub fn init() {
     unsafe extern "C" {
         fn __alltraps();
@@ -35,7 +33,6 @@ pub fn init() {
 
 
 //Trap分发与处理
-
 #[unsafe(no_mangle)]
 pub fn trap_handler(
     cx: &mut TrapContext,
@@ -67,17 +64,17 @@ pub fn trap_handler(
                 "[kernel] PageFault in application, core dumped."
             );
 
-            run_next_app();
+            //run_next_app();
         }
 
-        // 非法指令
+        //非法指令
         Trap::Exception(Exception::IllegalInstruction) => {
 
             println!(
                 "[kernel] IllegalInstruction in application, core dumped."
             );
 
-            run_next_app();
+            //run_next_app();
         }
 
         _ => {
