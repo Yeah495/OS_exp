@@ -9,13 +9,27 @@ use riscv::register::{
         self,
         Exception,
         Trap,
+        Interrupt,
     },
     stval,
     stvec,
+    sie,
 };
 
 use crate::syscall::syscall;
 
+use crate::timer::set_next_trigger;
+
+use crate::task::{
+    suspend_current_and_run_next,
+};
+
+//时钟中断
+pub fn enable_timer_interrupt() {
+    unsafe {
+        sie::set_stimer();
+    }
+}
 
 //初始化Trap入口
 pub fn init() {
@@ -54,6 +68,12 @@ pub fn trap_handler(
                     cx.x[12],
                 ],
             ) as usize;
+        }
+
+        //时钟中断
+        Trap::Interrupt(Interrupt::SupervisorTimer) => {
+            set_next_trigger();
+            suspend_current_and_run_next();
         }
 
         Trap::Exception(Exception::StoreFault)
