@@ -1,50 +1,22 @@
-
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
-
-BASE_ADDRESS = 0x80400000;
-
-SECTIONS
-{
+BASE_ADDRESS = 0x0;
+PHDRS {
+    text PT_LOAD FLAGS(5);
+    rodata PT_LOAD FLAGS(4);
+    data PT_LOAD FLAGS(6);
+}
+SECTIONS {
     . = BASE_ADDRESS;
-
-    /* 代码段：可读、可执行 */
-    .text : {
-        *(.text.entry)
-        *(.text .text.*)
-    }
-
-    /* 关键：与代码段隔离，按4KB对齐 */
-    . = ALIGN(0x1000);
-
-    /* 只读数据段 */
-    .rodata : {
-        *(.rodata .rodata.*)
-        *(.srodata .srodata.*)
-    }
-
-    /* 数据段与只读段隔离 */
-    . = ALIGN(0x1000);
-
-    /* 可读、可写数据段 */
-    .data : {
-        *(.data .data.*)
-        *(.sdata .sdata.*)
-    }
-
-    . = ALIGN(0x1000);
-
-    /* BSS段 */
-    .bss : {
+    .text : { KEEP(*(.text.entry)) *(.text .text.*) } :text
+    . = ALIGN(4K);
+    .rodata : { *(.rodata .rodata.*) *(.srodata .srodata.*) } :rodata
+    . = ALIGN(4K);
+    .data : { *(.data .data.*) *(.sdata .sdata.*) *(.got .got.*) } :data
+    .bss (NOLOAD) : {
         start_bss = .;
-        *(.bss .bss.*)
-        *(.sbss .sbss.*)
-        *(COMMON)
+        *(.bss .bss.*) *(.sbss .sbss.*) *(COMMON)
         end_bss = .;
-    }
-
-    /DISCARD/ : {
-        *(.eh_frame)
-        *(.debug*)
-    }
+    } :data
+    /DISCARD/ : { *(.eh_frame .eh_frame.*) *(.debug*) }
 }
