@@ -32,7 +32,7 @@ app_1_end:
     .global app_2_end
     .align 3
 app_2_start:
-    .incbin "../user/target/riscv64gc-unknown-none-elf/release/02wpower_7"
+    .incbin "../user/target/riscv64gc-unknown-none-elf/release/02power_7"
 app_2_end:
 
     .section .data
