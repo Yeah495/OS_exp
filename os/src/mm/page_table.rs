@@ -1,4 +1,5 @@
 use super::{frame_alloc, PhysPageNum, FrameTracker, VirtPageNum, VirtAddr, StepByOne};
+use alloc::string::String;
 
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -106,7 +107,6 @@ impl PageTable {
 }
 
 impl PageTable {
-    /// Temporarily used to get arguments from user space.
     pub fn from_token(satp: usize) -> Self {
         Self {
             root_ppn: PhysPageNum::from(satp & ((1usize << 44) - 1)),
@@ -183,4 +183,72 @@ pub fn translated_byte_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<&
         start = end_va.into();
     }
     v
+}
+
+impl PageTable {
+    pub fn translate_va(
+        &self,
+        va: VirtAddr,
+    ) -> Option<PhysAddr> {
+        let pte = self.translate(va.floor())?;
+
+        if !pte.is_valid() {
+            return None;
+        }
+
+        let aligned_pa: PhysAddr =
+            pte.ppn().into();
+
+        let offset = va.page_offset();
+
+        let aligned_pa_usize: usize =
+            aligned_pa.into();
+
+        Some(
+            (aligned_pa_usize + offset).into(),
+        )
+    }
+}
+
+pub fn translated_str(
+    token: usize,
+    ptr: *const u8,
+) -> String {
+    let page_table = PageTable::from_token(token);
+
+    let mut string = String::new();
+
+    let mut va = ptr as usize;
+
+    loop {
+        let pa = page_table
+            .translate_va(VirtAddr::from(va))
+            .unwrap();
+
+        let ch: u8 = *pa.get_mut();
+
+        if ch == 0 {
+            break;
+        }
+
+        string.push(ch as char);
+
+        va += 1;
+    }
+
+    string
+}
+
+pub fn translated_refmut<T>(
+    token: usize,
+    ptr: *mut T,
+) -> &'static mut T {
+    let page_table = PageTable::from_token(token);
+
+    let va = VirtAddr::from(ptr as usize);
+
+    page_table
+        .translate_va(va)
+        .unwrap()
+        .get_mut()
 }

@@ -47,19 +47,33 @@ pub fn rust_main() -> ! {
 
     println!("[kernel] Hello, world!");
 
+    //初始化内存管理
     mm::init();
 
     println!("[kernel] back to world!");
 
+    //检查内核地址空间
     mm::remap_test();
 
+    //创建初始进程
+    task::add_initproc();
+
+    println!("[kernel] initproc created!");
+
+    //初始化Trap处理
     trap::init();
 
+    //开启时钟中断
     trap::enable_timer_interrupt();
 
+    //设置下一次时钟中断
     timer::set_next_trigger();
 
-    task::run_first_task();
+    //显示所有应用程序
+    loader::list_apps();
+
+    //进入处理器调度循环
+    task::run_tasks();
 
     panic!("Unreachable in rust_main!");
 }

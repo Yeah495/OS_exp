@@ -287,6 +287,88 @@ impl MemorySet {
     }
 }
 
+impl MemorySet {
+    pub fn remove_area_with_start_vpn(
+        &mut self,
+        start_vpn: VirtPageNum,
+    ) {
+        if let Some(index) =
+            self.areas.iter().position(|area| {
+                area.vpn_range.get_start() == start_vpn
+            })
+        {
+            let mut area = self.areas.remove(index);
+
+            area.unmap(&mut self.page_table);
+        }
+    }
+}
+
+impl MapArea {
+    pub fn from_another(
+        another: &MapArea,
+    ) -> Self {
+        Self {
+            vpn_range: VPNRange::new(
+                another.vpn_range.get_start(),
+                another.vpn_range.get_end(),
+            ),
+
+            data_frames: BTreeMap::new(),
+
+            map_type: another.map_type,
+
+            map_perm: another.map_perm,
+        }
+    }
+}
+
+impl MemorySet {
+    pub fn from_existed_user(
+        user_space: &MemorySet,
+    ) -> MemorySet {
+        let mut memory_set = Self::new_bare();
+
+        //建立跳板页映射
+        memory_set.map_trampoline();
+
+        //复制父进程的所有逻辑段
+        for area in user_space.areas.iter() {
+            let new_area =
+                MapArea::from_another(area);
+
+            memory_set.push(new_area, None);
+
+            //将页面内容复制到新分配的物理页中
+            for vpn in area.vpn_range {
+                let src_ppn = user_space
+                    .translate(vpn)
+                    .unwrap()
+                    .ppn();
+
+                let dst_ppn = memory_set
+                    .translate(vpn)
+                    .unwrap()
+                    .ppn();
+
+                dst_ppn
+                    .get_bytes_array()
+                    .copy_from_slice(
+                        src_ppn.get_bytes_array(),
+                    );
+            }
+        }
+
+        memory_set
+    }
+}
+
+impl MemorySet {
+    pub fn recycle_data_pages(&mut self) {
+        self.areas.clear();
+    }
+}
+
 lazy_static! {
     pub static ref KERNEL_SPACE: Arc<UPSafeCell<MemorySet>> = Arc::new(unsafe {
         UPSafeCell::new(MemorySet::new_kernel()
