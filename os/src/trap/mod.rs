@@ -15,8 +15,6 @@ pub fn enable_timer_interrupt() {
 use crate::task::{
     current_user_token,
     current_trap_cx,
-    suspend_current_and_run_next,
-    exit_current_and_run_next,
 };
 
 

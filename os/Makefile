@@ -5,7 +5,7 @@ KERNEL_ELF := target/$(TARGET)/$(MODE)/os
 KERNEL_BIN := $(KERNEL_ELF).bin
 
 SBI ?= rustsbi
-BOOTLOADER := ../bootloader/$(SBI).bin
+BOOTLOADER := ./bootloader/$(SBI).bin
 
 KERNEL_ENTRY_PA := 0x80200000
 

@@ -1,4 +1,4 @@
-use super::{frame_alloc, PhysPageNum, FrameTracker, VirtPageNum, VirtAddr, StepByOne};
+use super::{frame_alloc, PhysPageNum, PhysAddr, FrameTracker, VirtPageNum, VirtAddr, StepByOne};
 use alloc::string::String;
 
 #[derive(Copy, Clone)]
@@ -196,13 +196,14 @@ impl PageTable {
             return None;
         }
 
-        let aligned_pa: PhysAddr =
-            pte.ppn().into();
+        //将物理页号转换成物理页起始地址
+        let aligned_pa: PhysAddr = pte.ppn().into();
 
+        //获取页内偏移
         let offset = va.page_offset();
 
-        let aligned_pa_usize: usize =
-            aligned_pa.into();
+        //计算最终的物理字节地址
+        let aligned_pa_usize: usize = aligned_pa.into();
 
         Some(
             (aligned_pa_usize + offset).into(),
